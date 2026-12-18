@@ -1,11 +1,7 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#07304a">
-<link rel="icon" href="icone-192.png">
-<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}</script><meta charset="utf-8">
+<html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Seletor de Bombas AgroHidro — multimarca</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#07304a"><link rel="icon" href="icone-192.png"><title>Seletor de Bombas AgroHidro — multimarca</title>
 <style>
 :root{color-scheme:light;--azul:#07304a;--verde:#0b86c4;--fundo:#e8f2f8;--card:#fff;--txt:#16303f;--mut:#5c7180;--borda:#b9d6e6;--alerta:#b3261e;--ok:#1e7a46}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--fundo);color:var(--txt)}
@@ -48,13 +44,15 @@ small{color:var(--mut)}canvas{max-width:100%;background:#fbfdff;border:1px solid
   <p style="color:#5c7180;font-size:14px;margin:0 0 22px">Do cálculo ao projeto, com foco em resultados.<br>Entre com sua conta Google para utilizar o sistema.</p>
   <div id="gBtn" style="display:flex;justify-content:center"></div>
   <p id="loginErro" style="color:#b3261e;font-size:13px"></p>
-  <p style="color:#8aa3b3;font-size:12px;margin-top:18px">Acesso gratuito para projetistas, instaladores e clientes AgroHidro.</p>
+  <p style="color:#8aa3b3;font-size:12px;margin-top:18px">Acesso gratuito. Ao entrar, seu nome e e-mail são registrados pela AgroHidro para contato sobre produtos e cursos. Você pode pedir a remoção a qualquer momento.</p>
  </div>
 </div>
 <div id="userBar" style="display:none;background:#042033;color:#bfe9ff;padding:8px 16px;font-size:14px;text-align:right;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif"></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 var GOOGLE_CLIENT_ID='795776178672-irgkpft029tqvluj62to8v90psdr7crv.apps.googleusercontent.com';
+var REGISTRO_URL='https://script.google.com/macros/s/AKfycbxtST1bjzVlSFpnXdCv2DsGNEcEsBpY6j0rA87AVbabfqs0qONjjWs9Y5W24siqzCyX/exec';
+function registrarUsuario(u){try{fetch(REGISTRO_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({nome:u.name||'',email:u.email||'',origem:location.hostname})});}catch(e){}}
 function liberarSistema(u){
  document.getElementById('loginGate').style.display='none';
  var b=document.getElementById('userBar');b.style.display='block';
@@ -65,7 +63,7 @@ function onGoogleLogin(resp){
  try{
   var p=JSON.parse(atob(resp.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
   var u={name:p.name,email:p.email,picture:p.picture};
-  sessionStorage.setItem('agrohidro_user',JSON.stringify(u));liberarSistema(u);
+  sessionStorage.setItem('agrohidro_user',JSON.stringify(u));registrarUsuario(u);liberarSistema(u);
  }catch(e){document.getElementById('loginErro').textContent='Não foi possível entrar. Tente novamente.';}
 }
 window.addEventListener('load',function(){
@@ -84,6 +82,8 @@ window.addEventListener('load',function(){
 });
 </script>
 <!-- ===== FIM TELA DE LOGIN ===== -->
+
+
 
 <header><div class="cab"><img src="data:image/jpeg;base64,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" alt="AgroHidro Engenharia e Treinamentos">
 <div><h1>Seletor de Bombas AgroHidro</h1>
@@ -192,8 +192,15 @@ window.addEventListener('load',function(){
 <div id="detalhe"></div>
 <canvas id="grafico" width="640" height="360"></canvas>
 <div id="comprarBox"></div>
+<div id="materiaisBox"></div>
 <div><button class="sec" onclick="copiarFolha()">Copiar folha de dados</button>
 <button class="sec" onclick="window.print()">Imprimir</button></div>
+</section>
+<section class="card" style="background:linear-gradient(135deg,#042033,#0a4a6e);color:#fff;border:none">
+<h2 style="color:#fff;margin-top:0">📐 Complete seu projeto de irrigação</h2>
+<p>Conheça os <b>produtos digitais</b> e os <b>cursos</b> da AgroHidro — planilhas de cálculo, dimensionamento e treinamentos para projetistas e instaladores de irrigação.</p>
+<p><a href="https://cursodeirrigacao.blogspot.com/search/label/produtos?&amp;max-results=5#descer" target="_blank" rel="noopener" style="display:inline-block;background:#25b7f2;color:#042033;font-weight:700;padding:12px 22px;border-radius:9px;text-decoration:none;margin:4px 8px 4px 0">🛒 Produtos AgroHidro</a><a href="https://cursodeirrigacao.blogspot.com/search/label/cursos?&amp;max-results=5#descer" target="_blank" rel="noopener" style="display:inline-block;background:#ffe600;color:#16303f;font-weight:700;padding:12px 22px;border-radius:9px;text-decoration:none;margin:4px 0">🎓 Cursos AgroHidro</a></p>
+<p><small style="color:#bfe9ff">AgroHidro Engenharia &amp; Treinamentos — do cálculo ao projeto, com foco em resultados.</small></p>
 </section>
 <p style='text-align:center;color:#07304a;font-weight:700'>AGROHIDRO — Engenharia &amp; Treinamentos · Capacitando projetistas de irrigação</p>
 <p><small>Seleção preliminar: modelos com selo <b>curva</b> foram interpolados na curva Q×H do SSB Thebe V3.4; selo <b>faixa de catálogo</b> significa que o ponto cai dentro da faixa vazão×altura da tabela do fabricante — confirme na curva oficial do modelo antes de fechar o projeto. Potência estimada não substitui a do motor especificado pelo fabricante.</small></p>
@@ -302,7 +309,7 @@ function detalhe(i){
  <div><label>Link de afiliado deste modelo — Loja do Mecânico</label><input id="linkModeloLDM" value="${x.link_ldm||''}" placeholder="https://www.lojadomecanico.com.br/..."></div>
  <div><label>Link de afiliado deste modelo — Amazon (amzn.to)</label><input id="linkModeloAMZ" value="${x.link_amz||''}" placeholder="https://amzn.to/..."></div></div>
  <button class="sec" onclick="salvarLinkModelo()">Salvar links deste modelo</button>`;
- $('detalheCard').classList.remove('oculto');desenhar(x,q,h);
+ materiais(x,q,h);$('detalheCard').classList.remove('oculto');desenhar(x,q,h);
  $('detalheCard').scrollIntoView({behavior:'smooth'});
 }
 function desenhar(x,q,h){
@@ -355,6 +362,31 @@ function linkAMZ(x){
  const termo=('bomba '+x.marca+' '+x.modelo.replace(/\(.*?\).*$/,'')).trim();
  return 'https://www.amazon.com.br/s?k='+encodeURIComponent(termo)+'&tag='+AFILIADO_AMZ;
 }
+
+function linkBuscaML(termo){const a=afiliado();let u='https://lista.mercadolivre.com.br/'+encodeURIComponent(termo.toLowerCase().replace(/\s+/g,'-'));if(a&&a.matt_word)u+='?matt_word='+encodeURIComponent(a.matt_word)+(a.matt_tool?'&matt_tool='+encodeURIComponent(a.matt_tool):'');return u;}
+function linkBuscaLDM(termo){return 'https://www.lojadomecanico.com.br/busca?q='+encodeURIComponent(termo.normalize('NFD').replace(/[\u0300-\u036f]/g,''))+'&utm_campaign=afiliado-'+AFILIADO_LDM+'&utm_source=afiliado&utm_medium=site';}
+function linkBuscaAMZ(termo){return 'https://www.amazon.com.br/s?k='+encodeURIComponent(termo)+'&tag='+AFILIADO_AMZ;}
+function materiais(x,q,h){
+ const cv=x.potencia_cv||Math.max(0.5,q*h/(270*0.6));
+ const dn=q<=3?32:q<=6?40:q<=10?50:q<=18?60:q<=30?75:q<=50?100:125;
+ const sub=/submers|poço|poco/i.test((x.familia||'')+' '+x.modelo);
+ const itens=[
+  ['Tubo PVC de recalque DN '+dn+' mm','tubo pvc irrigacao '+dn+'mm'],
+  ['Válvula de retenção '+dn+' mm','valvula retencao pvc '+dn+'mm'],
+  ['Filtro de tela/disco para irrigação','filtro tela irrigacao gotejamento'],
+  ['Manômetro de glicerina 0–10 bar','manometro glicerina irrigacao'],
+  ['Painel de comando para motor '+fmt(cv,1)+' cv','painel comando bomba '+fmt(cv,0)+'cv'],
+  ['Cabo elétrico PP para motobomba','cabo pp 3 vias bomba'],
+ ];
+ if(sub)itens.push(['Caixa de comando p/ bomba submersa '+fmt(cv,1)+' cv','caixa comando bomba submersa'],['Corda de segurança p/ poço artesiano','corda seguranca poco artesiano']);
+ else itens.push(['Válvula de pé com crivo','valvula pe crivo bomba'],['Mangueira de sucção reforçada','mangueira succao bomba']);
+ itens.push(['Kit gotejamento / fita gotejadora','fita gotejadora irrigacao'],['Aspersor para irrigação','aspersor irrigacao']);
+ const btn=(url,txt,bg,fg)=>`<a href="${url}" target="_blank" rel="noopener sponsored" style="display:inline-block;background:${bg};color:${fg};font-weight:700;padding:7px 12px;border-radius:8px;text-decoration:none;margin:2px 4px 2px 0;font-size:14px">${txt}</a>`;
+ $('materiaisBox').innerHTML=`<h3 style="color:#07304a">🧰 Lista de materiais sugerida para esta instalação</h3>
+ <p><small>Itens estimados a partir do ponto de trabalho (${fmt(q,1)} m³/h × ${fmt(h)} mca, motor ≈ ${fmt(cv,1)} cv, recalque sugerido DN ${dn} mm). Confira medidas e especificações do seu projeto antes de comprar. Links de afiliado: a AgroHidro pode receber comissão, sem custo extra para você.</small></p>`+
+ itens.map(([nome,termo])=>`<p style="margin:8px 0"><b>${nome}</b><br>${btn(linkBuscaML(termo),'Mercado Livre','#ffe600','#16303f')}${btn(linkBuscaLDM(termo),'Loja do Mecânico','#ff7a00','#fff')}${btn(linkBuscaAMZ(termo),'Amazon','#232f3e','#ff9900')}</p>`).join('');
+}
+
 function salvarLinkModelo(){
  const v=$('linkModelo').value.trim();if(!ultimoModelo)return;
  if(v&&!/mercadolivre|meli\.la/.test(v)){alert('Cole um link do Mercado Livre.');return;}
@@ -400,4 +432,4 @@ function importar(inp){
 }
 function restaurar(){if(confirm('Restaurar o banco original? Modelos adicionados serão apagados.')){DB=DB_ORIGINAL;localStorage.removeItem('agrohidro_bombas_db');marcasUI();dbinfo();}}
 marcasUI();conv();
-</script></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){r.update();});var recarregou=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(recarregou)return;recarregou=true;location.reload();});}</script></body></html>
