@@ -55,7 +55,7 @@ small{color:var(--mut)}canvas{max-width:100%;background:#fbfdff;border:1px solid
 var GOOGLE_CLIENT_ID='795776178672-irgkpft029tqvluj62to8v90psdr7crv.apps.googleusercontent.com';
 var REGISTRO_URL='https://script.google.com/macros/s/AKfycbxtST1bjzVlSFpnXdCv2DsGNEcEsBpY6j0rA87AVbabfqs0qONjjWs9Y5W24siqzCyX/exec';
 function registrarUsuario(u){try{fetch(REGISTRO_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({nome:u.name||'',email:u.email||'',origem:location.hostname})});}catch(e){}}
-function liberarSistema(u){
+function liberarSistema(u){window.AGROHIDRO_ADMIN=((u.email||'').toLowerCase()==='agrohidroirrigacao@gmail.com');if(window.mostrarBanco)window.mostrarBanco();
  document.getElementById('loginGate').style.display='none';
  var b=document.getElementById('userBar');b.style.display='block';
  b.innerHTML='Olá, <b>'+(u.name||u.email)+'</b> &nbsp;·&nbsp; <a href="#" onclick="sairSistema();return false" style="color:#25b7f2">Sair</a>';
@@ -97,7 +97,7 @@ window.addEventListener('load',function(){
 <button data-aba="instalacao">Instalação (transporte de água)</button>
 <button data-aba="poco">Poço / submersa</button>
 <button data-aba="catalogo">Catálogo</button>
-<button data-aba="banco">Banco de dados</button>
+<button data-aba="banco" id="btnBanco" style="display:none">Banco de dados</button>
 </nav>
 <main>
 <section id="aba-ponto" class="card">
@@ -215,7 +215,8 @@ let ultimoPonto={q:10,h:40}, ultimoModelo=null;
 const $=id=>document.getElementById(id);
 const num=id=>parseFloat($(id).value)||0;
 const fmt=(v,d=1)=>v==null||isNaN(v)?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+window.mostrarBanco=function(){var b=document.getElementById('btnBanco');if(b)b.style.display=window.AGROHIDRO_ADMIN?'':'none';};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.aba==='banco'&&!window.AGROHIDRO_ADMIN)return;
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('ativo'));b.classList.add('ativo');
  ['ponto','instalacao','poco','catalogo','banco'].forEach(a=>$('aba-'+a).classList.toggle('oculto',a!==b.dataset.aba));
  if(b.dataset.aba==='catalogo')catalogo(); if(b.dataset.aba==='banco'){dbinfo();afiliadoInfo();}
