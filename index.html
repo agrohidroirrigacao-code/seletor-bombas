@@ -454,6 +454,10 @@ let promptInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;
  if(location.search.indexOf('instalar=1')>=0)setTimeout(instalarApp,800);});
 window.addEventListener('appinstalled',()=>{const b=$('btnInstalar');if(b)b.style.display='none';});
+function esconderBotaoInstalar(){const b=$('btnInstalar');if(!b)return;
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
+ if(standalone)b.parentElement.style.display='none';}
+document.addEventListener('DOMContentLoaded',esconderBotaoInstalar);setTimeout(esconderBotaoInstalar,300);
 function instalarApp(){
  const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
  if(standalone){alert('O aplicativo já está instalado neste aparelho.');return;}
