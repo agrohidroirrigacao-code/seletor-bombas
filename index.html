@@ -477,13 +477,13 @@ function imprimirFolha(){
  const data=new Date().toLocaleDateString('pt-BR');
  const logo=document.querySelector('header img')?document.querySelector('header img').src:'';
  const w=window.open('','_blank');
- w.document.write('<html><head><title>Folha de dados '+x.marca+' '+x.modelo+'</title><style>'
+ w.document.title='Folha de dados '+x.marca+' '+x.modelo;w.document.body.innerHTML='<style>'
  +'@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;color:#111;margin:0}'
  +'table{border-collapse:collapse;width:100%}td,th{border:1.5px solid #111;padding:4px 8px;font-size:13px}'
  +'.quadro{border:2px solid #111;margin-top:10px;padding:6px;text-align:center}'
  +'.titulo{color:#b3261e;font-size:19px;font-weight:bold;text-align:center}'
  +'.modelo{font-size:22px;font-weight:bold;text-align:center}'
- +'small{color:#444}</style></head><body>'
+ +'small{color:#444}</style>'
  +'<table><tr><td rowspan="2" style="width:130px;text-align:center">'+(logo?'<img src="'+logo+'" style="width:92px;border-radius:50%">':'')+'<br><b>AGROHIDRO</b></td>'
  +'<td class="titulo">AgroHidro Engenharia &amp; Treinamentos</td><td style="width:150px;text-align:center">MODELO<br><span class="modelo">'+x.modelo+'</span></td></tr>'
  +'<tr><td style="text-align:center;font-size:17px;font-weight:bold">'+(x.familia||'Bomba')+' — '+x.marca+'</td>'
@@ -500,8 +500,7 @@ function imprimirFolha(){
  +'<div class="quadro"><img src="'+fotoFoto+'" style="width:280px;max-width:80%"><br><small>'+fotoLeg+' (imagem do tipo de bomba; o modelo exato pode variar)</small></div>'
  +'<div class="quadro"><img src="'+graf+'" style="width:100%;max-width:680px"></div>'
  +'<p><small>Fonte: '+(x.fonte||'cadastro AgroHidro')+'. Seleção preliminar gerada pelo Seletor de Bombas AgroHidro — confirme curva oficial, motor, tensão e NPSH com o fabricante antes de fechar o projeto. Capacitando projetistas de irrigação — do cálculo ao projeto, com foco em resultados.<br><b>https://cursodeirrigacao.blogspot.com/</b></small></p>'
- +'<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){r.update();});var recarregou=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(recarregou)return;recarregou=true;location.reload();});}</script></body></html>');
- w.document.close();w.focus();setTimeout(function(){w.print();},600);
+ w.focus();setTimeout(function(){w.print();},600);
 }
 function copiarFolha(){
  if(!ultimoModelo)return;const x=ultimoModelo,{q,h}=ultimoPonto;
