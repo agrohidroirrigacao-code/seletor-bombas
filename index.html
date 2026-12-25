@@ -210,7 +210,7 @@ window.addEventListener('load',function(){
 <div id="comprarBox"></div>
 <div id="materiaisBox"></div>
 <div><button class="sec" onclick="copiarFolha()">Copiar folha de dados</button>
-<button class="sec" onclick="window.print()">Imprimir</button></div>
+<button class="sec" onclick="imprimirFolha()">Imprimir</button></div>
 </section>
 <section class="card" style="background:linear-gradient(135deg,#042033,#0a4a6e);color:#fff;border:none">
 <h2 style="color:#fff;margin-top:0">📐 Complete seu projeto de irrigação</h2>
@@ -426,6 +426,74 @@ function salvarLinkModelo(){
  if(v3&&!/amazon|amzn\.to/.test(v3)){alert('Cole um link da Amazon.');return;}
  if(v3)ultimoModelo.link_amz=v3;else delete ultimoModelo.link_amz;
  salvar();detalhe(DB.indexOf(ultimoModelo));alert('Links de afiliado salvos para este modelo.');
+}
+function graficoSVG(pontos,qmax,ymax,rotuloY,px,py,cor){
+ const W=760,H=300,L=64,R=16,T=14,B=42;
+ const X=v=>L+v/qmax*(W-L-R),Y=v=>H-B-v/ymax*(H-T-B);
+ let s='<svg width="100%" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" style="background:#fff">';
+ for(let i=0;i<=10;i++){const yv=ymax*i/10,y=Y(yv);
+  s+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="'+(i%5?'#ddd':'#999')+'"/>'
+   +'<text x="'+(L-6)+'" y="'+(y+4)+'" font-size="11" text-anchor="end">'+fmt(yv,ymax<20?1:0)+'</text>';}
+ for(let i=0;i<=8;i++){const xv=qmax*i/8,x=X(xv);
+  s+='<line x1="'+x+'" y1="'+T+'" x2="'+x+'" y2="'+(H-B)+'" stroke="'+(i%4?'#ddd':'#999')+'"/>'
+   +'<text x="'+x+'" y="'+(H-B+18)+'" font-size="11" text-anchor="middle">'+fmt(xv,1)+'</text>';}
+ s+='<rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-T-B)+'" fill="none" stroke="#333"/>';
+ if(pontos&&pontos.length>1){
+  s+='<polyline fill="none" stroke="'+cor+'" stroke-width="3" points="'
+   +pontos.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')+'"/>';}
+ if(px!=null&&py!=null){
+  s+='<g stroke="#b3261e" stroke-width="2.5"><line x1="'+(X(px)-7)+'" y1="'+(Y(py)-7)+'" x2="'+(X(px)+7)+'" y2="'+(Y(py)+7)+'"/>'
+   +'<line x1="'+(X(px)-7)+'" y1="'+(Y(py)+7)+'" x2="'+(X(px)+7)+'" y2="'+(Y(py)-7)+'"/></g>';}
+ s+='<text x="'+(W/2)+'" y="'+(H-4)+'" font-size="13" font-weight="bold" text-anchor="middle">Vazão [m³/h]</text>';
+ s+='<text x="16" y="'+(H/2)+'" font-size="13" font-weight="bold" text-anchor="middle" transform="rotate(-90 16 '+(H/2)+')">'+rotuloY+'</text></svg>';
+ return s;
+}
+function imprimirFolha(){
+ const x=ultimoModelo;if(!x){alert('Selecione um modelo primeiro.');return;}
+ const{q,h}=ultimoPonto;
+ const r=x.curva?interpola(x.curva,q):null;
+ const ne=r?r.cv:(x.potencia_cv||null);
+ const rend=(r&&r.cv)?q*r.h/(270*r.cv)*100:null;
+ const qmax=Math.max(x.q_max_m3h||q,q)*1.2;
+ const hmax=Math.max(x.h_max_mca||h,h)*1.25;
+ let grafH,grafR='',grafP='';
+ if(x.curva){
+  const pts=[...x.curva].sort((a,b)=>a[0]-b[0]);
+  grafH=graficoSVG(pts.map(p=>[p[0],p[1]]),qmax,hmax,'ALTURA MANOMÉTRICA TOTAL [m]',q,r?r.h:h,'#111');
+  const ptsR=pts.filter(p=>p[2]>0).map(p=>[p[0],Math.min(100,p[0]*p[1]/(270*p[2])*100)]);
+  if(ptsR.length>1)grafR='<div class="quadro">'+graficoSVG(ptsR,qmax,80,'RENDIMENTO [%]',q,rend,'#111')+'</div>';
+  const ptsP=pts.filter(p=>p[2]>0).map(p=>[p[0],p[2]]);
+  const pmax=Math.max(...ptsP.map(p=>p[1]),ne||0)*1.2;
+  if(ptsP.length>1)grafP='<div class="quadro">'+graficoSVG(ptsP,qmax,pmax,'POTÊNCIA [cv]',q,ne,'#111')+'</div>';
+ }else{
+  grafH=graficoSVG([[x.q_min_m3h||0,x.h_max_mca||h],[x.q_max_m3h||q,x.h_min_mca||0]],qmax,hmax,'ALTURA MANOMÉTRICA TOTAL [m]',q,h,'#c98a00');
+ }
+ const data=new Date().toLocaleDateString('pt-BR');
+ const logo=document.querySelector('header img')?document.querySelector('header img').src:'';
+ const w=window.open('','_blank');
+ w.document.write('<html><head><title>Folha de dados '+x.marca+' '+x.modelo+'</title><style>'
+ +'@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;color:#111;margin:0}'
+ +'table{border-collapse:collapse;width:100%}td,th{border:1.5px solid #111;padding:4px 8px;font-size:13px}'
+ +'.quadro{border:2px solid #111;margin-top:10px;padding:6px}'
+ +'.titulo{color:#b3261e;font-size:19px;font-weight:bold;text-align:center}'
+ +'.modelo{font-size:22px;font-weight:bold;text-align:center}'
+ +'small{color:#444}</style></head><body>'
+ +'<table><tr><td rowspan="2" style="width:130px;text-align:center">'+(logo?'<img src="'+logo+'" style="width:92px;border-radius:50%">':'')+'<br><b>AGROHIDRO</b></td>'
+ +'<td class="titulo">AgroHidro Engenharia &amp; Treinamentos</td><td style="width:150px;text-align:center">MODELO<br><span class="modelo">'+x.modelo+'</span></td></tr>'
+ +'<tr><td style="text-align:center;font-size:17px;font-weight:bold">'+(x.familia||'Bomba')+' — '+x.marca+'</td>'
+ +'<td style="text-align:center">RPM<br><b>'+(x.rotacao_rpm?fmt(x.rotacao_rpm,0):'—')+'</b></td></tr>'
+ +'<tr><td colspan="3"><table><tr>'
+ +'<td><b>Ponto de trabalho</b><br>Q = '+fmt(q,2)+' m³/h<br>Hm = '+fmt(h)+' mca</td>'
+ +'<td>Ne = '+(ne?fmt(ne,2)+' cv':'—')+'<br>Rendimento = '+(rend?fmt(rend)+' %':'—')+'</td>'
+ +'<td>Motor = '+(x.potencia_cv?fmt(x.potencia_cv,2)+' cv':'—')+'<br>Peso específico = 1,00 kg/dm³</td>'
+ +'<td>Sucção = '+(x['sucção']||'—')+'<br>Recalque = '+(x.recalque||'—')+'</td>'
+ +'<td>Válido para água limpa a 20°C<br>Data: '+data+'</td>'
+ +'</tr></table></td></tr></table>'
+ +'<div class="quadro"><div style="text-align:right;font-weight:bold;font-size:13px">Curva característica — '+(x.curva?'curva do modelo':'faixa de catálogo (confirmar na curva oficial)')+'</div>'+grafH+'</div>'
+ +grafR+grafP
+ +'<p><small>Fonte: '+(x.fonte||'cadastro AgroHidro')+'. Seleção preliminar gerada pelo Seletor de Bombas AgroHidro — confirme curva oficial, motor, tensão e NPSH com o fabricante antes de fechar o projeto. Capacitando projetistas de irrigação — do cálculo ao projeto, com foco em resultados.</small></p>'
+ +'<script>window.onload=function(){window.print();}<\/script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){r.update();});var recarregou=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(recarregou)return;recarregou=true;location.reload();});}</script></body></html>');
+ w.document.close();
 }
 function copiarFolha(){
  if(!ultimoModelo)return;const x=ultimoModelo,{q,h}=ultimoPonto;
