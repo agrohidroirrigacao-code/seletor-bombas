@@ -427,7 +427,7 @@ function salvarLinkModelo(){
  if(v3)ultimoModelo.link_amz=v3;else delete ultimoModelo.link_amz;
  salvar();detalhe(DB.indexOf(ultimoModelo));alert('Links de afiliado salvos para este modelo.');
 }
-function graficoSVG(pontos,qmax,ymax,rotuloY,px,py,cor){
+function graficoSVG(pontos,qmax,ymax,rotuloY,px,py,cor,extra){
  const W=760,H=300,L=64,R=16,T=14,B=42;
  const X=v=>L+v/qmax*(W-L-R),Y=v=>H-B-v/ymax*(H-T-B);
  let s='<svg width="100%" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" style="background:#fff">';
@@ -441,6 +441,7 @@ function graficoSVG(pontos,qmax,ymax,rotuloY,px,py,cor){
  if(pontos&&pontos.length>1){
   s+='<polyline fill="none" stroke="'+cor+'" stroke-width="3" points="'
    +pontos.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')+'"/>';}
+ if(extra&&extra.length>1){s+='<polyline fill="none" stroke="#0b86c4" stroke-width="2" stroke-dasharray="7 5" points="'+extra.filter(p=>p[0]<=qmax&&p[1]<=ymax).map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')+'"/>';}
  if(px!=null&&py!=null){
   s+='<g stroke="#b3261e" stroke-width="2.5"><line x1="'+(X(px)-7)+'" y1="'+(Y(py)-7)+'" x2="'+(X(px)+7)+'" y2="'+(Y(py)+7)+'"/>'
    +'<line x1="'+(X(px)-7)+'" y1="'+(Y(py)+7)+'" x2="'+(X(px)+7)+'" y2="'+(Y(py)-7)+'"/></g>';}
@@ -452,21 +453,21 @@ function imprimirFolha(){
  const x=ultimoModelo;if(!x){alert('Selecione um modelo primeiro.');return;}
  const{q,h}=ultimoPonto;
  const r=x.curva?interpola(x.curva,q):null;
- const ne=r?r.cv:(x.potencia_cv||null);
+ const ne=r?r.cv:null;const hCurva=r?r.h:null;const foraCurva=hCurva!=null&&h>hCurva+0.05;const sobrecarga=ne!=null&&x.potencia_cv&&ne>x.potencia_cv;
  const rend=(r&&r.cv)?q*r.h/(270*r.cv)*100:null;
  const qmax=Math.max(x.q_max_m3h||q,q)*1.2;
  const hmax=Math.max(x.h_max_mca||h,h)*1.25;
  let grafH,grafR='',grafP='';
  if(x.curva){
   const pts=[...x.curva].sort((a,b)=>a[0]-b[0]);
-  grafH=graficoSVG(pts.map(p=>[p[0],p[1]]),qmax,hmax,'ALTURA MANOMÉTRICA TOTAL [m]',q,r?r.h:h,'#111');
+  grafH=graficoSVG(pts.map(p=>[p[0],p[1]]),qmax,hmax,'ALTURA MANOMÉTRICA TOTAL [m]',q,h,'#111',[[0,0],[q*0.5,h*0.25],[q,h],[q*1.3,h*1.69]]);
   const ptsR=pts.filter(p=>p[2]>0).map(p=>[p[0],Math.min(100,p[0]*p[1]/(270*p[2])*100)]);
   if(ptsR.length>1)grafR='<div class="quadro">'+graficoSVG(ptsR,qmax,80,'RENDIMENTO [%]',q,rend,'#111')+'</div>';
   const ptsP=pts.filter(p=>p[2]>0).map(p=>[p[0],p[2]]);
   const pmax=Math.max(...ptsP.map(p=>p[1]),ne||0)*1.2;
   if(ptsP.length>1)grafP='<div class="quadro">'+graficoSVG(ptsP,qmax,pmax,'POTÊNCIA [cv]',q,ne,'#111')+'</div>';
  }else{
-  grafH=graficoSVG([[x.q_min_m3h||0,x.h_max_mca||h],[x.q_max_m3h||q,x.h_min_mca||0]],qmax,hmax,'ALTURA MANOMÉTRICA TOTAL [m]',q,h,'#c98a00');
+  grafH=graficoSVG([[x.q_min_m3h||0,x.h_max_mca||h],[x.q_max_m3h||q,x.h_min_mca||0]],qmax,hmax,'ALTURA MANOMÉTRICA TOTAL [m]',q,h,'#c98a00',[[0,0],[q*0.5,h*0.25],[q,h],[q*1.3,h*1.69]]);
  }
  const data=new Date().toLocaleDateString('pt-BR');
  const logo=document.querySelector('header img')?document.querySelector('header img').src:'';
@@ -484,13 +485,13 @@ function imprimirFolha(){
  +'<td style="text-align:center">RPM<br><b>'+(x.rotacao_rpm?fmt(x.rotacao_rpm,0):'—')+'</b></td></tr>'
  +'<tr><td colspan="3"><table><tr>'
  +'<td><b>Ponto de trabalho</b><br>Q = '+fmt(q,2)+' m³/h<br>Hm = '+fmt(h)+' mca</td>'
- +'<td>Ne = '+(ne?fmt(ne,2)+' cv':'—')+'<br>Rendimento = '+(rend?fmt(rend)+' %':'—')+'</td>'
+ +'<td>Ne = '+(ne?fmt(ne,2)+' cv':'não informado (sem curva)')+'<br>Rendimento = '+(rend?fmt(rend)+' %':'não informado')+'</td>'
  +'<td>Motor = '+(x.potencia_cv?fmt(x.potencia_cv,2)+' cv':'—')+'<br>Peso específico = 1,00 kg/dm³</td>'
  +'<td>Sucção = '+(x['sucção']||'—')+'<br>Recalque = '+(x.recalque||'—')+'</td>'
- +'<td>Válido para água limpa a 20°C<br>Data: '+data+'</td>'
+ +'<td>Água limpa a 20°C · viscosidade 1 cSt<br>NPSHreq = não informado no catálogo<br>Vedação = não informada<br>Data: '+data+'</td>'
  +'</tr></table></td></tr></table>'
  +'<div class="quadro"><div style="text-align:right;font-weight:bold;font-size:13px">Curva característica — '+(x.curva?'curva do modelo':'faixa de catálogo (confirmar na curva oficial)')+'</div>'+grafH+'</div>'
- +grafR+grafP
+ +(foraCurva?'<p style="border:2px solid #b3261e;color:#b3261e;font-weight:bold;padding:8px">⚠️ PONTO FORA DA CURVA: a '+fmt(q,2)+' m³/h esta bomba entrega '+fmt(hCurva)+' mca, abaixo dos '+fmt(h)+' mca pedidos. Este modelo NÃO atende o ponto.</p>':'')+(sobrecarga?'<p style="border:2px solid #b3261e;color:#b3261e;font-weight:bold;padding:8px">⚠️ SOBRECARGA: potência absorvida Ne = '+fmt(ne,2)+' cv acima do motor de '+fmt(x.potencia_cv,2)+' cv.</p>':'')+grafR+grafP
  +'<p><small>Fonte: '+(x.fonte||'cadastro AgroHidro')+'. Seleção preliminar gerada pelo Seletor de Bombas AgroHidro — confirme curva oficial, motor, tensão e NPSH com o fabricante antes de fechar o projeto. Capacitando projetistas de irrigação — do cálculo ao projeto, com foco em resultados.</small></p>'
  +'<script>window.onload=function(){window.print();}<\/script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){r.update();});var recarregou=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(recarregou)return;recarregou=true;location.reload();});}</script></body></html>');
  w.document.close();
