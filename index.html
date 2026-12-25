@@ -35,7 +35,13 @@ th{background:#e7eff4}tr.clicavel{cursor:pointer}tr.clicavel:hover{background:#f
 .marcas{display:flex;gap:12px;flex-wrap:wrap;font-size:14px}.marcas label{display:flex;gap:5px;align-items:center;color:var(--txt);font-size:14px}
 .marcas input{width:auto}
 small{color:var(--mut)}canvas{max-width:100%;background:#fbfdff;border:1px solid var(--borda);border-radius:10px}
-.oculto{display:none}@media print{nav,header p,button{display:none}}
+.oculto{display:none}@media print{
+ body>*{display:none!important}
+ body>main{display:block!important}
+ main>*{display:none!important}
+ main>#detalheCard{display:block!important;box-shadow:none;border:none;margin:0;padding:0}
+ #comprarBox,#materiaisBox,#detalheCard button,#detalheCard input,#detalheCard label{display:none!important}
+}
 </style></head><body>
 <!-- ===== TELA DE LOGIN (Google) — AgroHidro ===== -->
 <div id="loginGate" style="position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#042033,#07304a 55%,#0a4a6e);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif">
@@ -53,8 +59,8 @@ small{color:var(--mut)}canvas{max-width:100%;background:#fbfdff;border:1px solid
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 var GOOGLE_CLIENT_ID='795776178672-irgkpft029tqvluj62to8v90psdr7crv.apps.googleusercontent.com';
-var REGISTRO_URL='https://script.google.com/macros/s/AKfycbxtST1bjzVlSFpnXdCv2DsGNEcEsBpY6j0rA87AVbabfqs0qONjjWs9Y5W24siqzCyX/exec';
-function registrarUsuario(u){try{fetch(REGISTRO_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({nome:u.name||'',email:u.email||'',origem:location.hostname})});}catch(e){}}
+window.REGISTRO_URL='https://script.google.com/macros/s/AKfycbxtST1bjzVlSFpnXdCv2DsGNEcEsBpY6j0rA87AVbabfqs0qONjjWs9Y5W24siqzCyX/exec';
+function registrarUsuario(u){try{fetch(window.REGISTRO_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({nome:u.name||'',email:u.email||'',origem:location.hostname})});}catch(e){}}
 function liberarSistema(u){window.AGROHIDRO_ADMIN=((u.email||'').toLowerCase()==='agrohidroirrigacao@gmail.com');if(window.mostrarBanco)window.mostrarBanco();
  document.getElementById('loginGate').style.display='none';
  var b=document.getElementById('userBar');b.style.display='block';
@@ -71,7 +77,7 @@ function onGoogleLogin(resp){
 window.addEventListener('load',function(){
  var g=document.getElementById('loginGate');if(g&&g.parentNode!==document.body)document.body.appendChild(g);
  var salvo=localStorage.getItem('agrohidro_user')||sessionStorage.getItem('agrohidro_user');if(salvo){try{localStorage.setItem('agrohidro_user',salvo);}catch(e){}}
- if(salvo){liberarSistema(JSON.parse(salvo));return;}
+ if(salvo){var uSalvo=JSON.parse(salvo);liberarSistema(uSalvo);registrarUsuario(uSalvo);return;}
  if(GOOGLE_CLIENT_ID.indexOf('COLE_AQUI')===0){
   document.getElementById('loginErro').textContent='Login ainda não configurado: falta o Client ID do Google (veja as instruções).';return;}
  var t=setInterval(function(){
@@ -98,6 +104,7 @@ window.addEventListener('load',function(){
 <button data-aba="poco">Poço / submersa</button>
 <button data-aba="catalogo">Catálogo</button>
 <button data-aba="banco" id="btnBanco" style="display:none">Banco de dados</button>
+<button data-aba="usuarios" id="btnUsuarios" style="display:none">👥 Usuários</button>
 </nav>
 <main>
 <section id="aba-ponto" class="card">
@@ -158,6 +165,13 @@ window.addEventListener('load',function(){
 <div id="catres" style="margin-top:10px;overflow:auto"></div>
 </section>
 
+<section id="aba-usuarios" class="card oculto">
+<h2>👥 Usuários do sistema</h2>
+<p class="resumo" id="usuariosInfo">Clique em atualizar para carregar a lista de quem acessou.</p>
+<button class="acao" onclick="carregarUsuarios()">Atualizar lista</button>
+<div id="usuariosLista" style="margin-top:12px;overflow:auto"></div>
+</section>
+
 <section id="aba-banco" class="card oculto">
 <h2>Banco de dados editável</h2>
 <p class="resumo" id="dbinfo"></p>
@@ -215,8 +229,10 @@ let ultimoPonto={q:10,h:40}, ultimoModelo=null;
 const $=id=>document.getElementById(id);
 const num=id=>parseFloat($(id).value)||0;
 const fmt=(v,d=1)=>v==null||isNaN(v)?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
-window.mostrarBanco=function(){var b=document.getElementById('btnBanco');if(b)b.style.display=window.AGROHIDRO_ADMIN?'':'none';};
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.aba==='banco'&&!window.AGROHIDRO_ADMIN)return;
+window.mostrarBanco=function(){['btnBanco','btnUsuarios'].forEach(function(id){var b=document.getElementById(id);if(b)b.style.display=window.AGROHIDRO_ADMIN?'':'none';});};
+window.carregarUsuarios=function(){if(!window.AGROHIDRO_ADMIN)return;var info=document.getElementById('usuariosInfo');info.textContent='Carregando...';fetch(window.REGISTRO_URL+'?chave=1276394b333710b03164b50e986a91de').then(function(r){return r.json();}).then(function(d){if(!d.ok){info.textContent='Sem acesso à lista. Confira a implantação do Apps Script.';return;}info.textContent=d.total+' usuário(s) cadastrado(s).';var html='<table><tr><th>Nome</th><th>E-mail</th><th>Origem</th><th>Primeiro acesso</th><th>Último acesso</th><th>Acessos</th></tr>';d.usuarios.forEach(function(u){var f=function(x){return x?new Date(x).toLocaleString('pt-BR'):'';};html+='<tr><td>'+(u.nome||'')+'</td><td>'+(u.email||'')+'</td><td>'+(u.origem||'')+'</td><td>'+f(u.primeiroAcesso)+'</td><td>'+f(u.ultimoAcesso)+'</td><td>'+(u.acessos||1)+'</td></tr>';});document.getElementById('usuariosLista').innerHTML=html+'</table>';}).catch(function(){info.textContent='Não foi possível carregar. Confira se a implantação do Apps Script está com acesso para Qualquer pessoa.';});};
+window.mostrarBanco();
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if((b.dataset.aba==='banco'||b.dataset.aba==='usuarios')&&!window.AGROHIDRO_ADMIN)return;
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('ativo'));b.classList.add('ativo');
  ['ponto','instalacao','poco','catalogo','banco'].forEach(a=>$('aba-'+a).classList.toggle('oculto',a!==b.dataset.aba));
  if(b.dataset.aba==='catalogo')catalogo(); if(b.dataset.aba==='banco'){dbinfo();afiliadoInfo();}
@@ -316,10 +332,10 @@ function detalhe(i){
  $('comprarBox').innerHTML=`<p><a href="${linkCompra(x)}" target="_blank" rel="noopener sponsored" style="display:inline-block;background:#ffe600;color:#16303f;font-weight:700;padding:11px 18px;border-radius:9px;text-decoration:none">🛒 Comprar ${x.marca} ${x.modelo} no Mercado Livre</a> <small>${x.link_ml?'link de afiliado cadastrado':'busca do modelo'+(afiliado()&&afiliado().matt_word?' com sua etiqueta de afiliado':'')} · link de afiliado: a AgroHidro pode receber comissão, sem custo extra para o cliente</small></p>
  <p><a href="${linkLDM(x)}" target="_blank" rel="noopener sponsored" style="display:inline-block;background:#ff7a00;color:#fff;font-weight:700;padding:11px 18px;border-radius:9px;text-decoration:none">🛒 Comprar ${x.marca} ${x.modelo} na Loja do Mecânico</a> <small>${x.link_ldm?'link de afiliado cadastrado':'busca do modelo com seu código de afiliado'} · link de afiliado: a AgroHidro pode receber comissão, sem custo extra para o cliente</small></p>
  <p><a href="${linkAMZ(x)}" target="_blank" rel="noopener sponsored" style="display:inline-block;background:#232f3e;color:#ff9900;font-weight:700;padding:11px 18px;border-radius:9px;text-decoration:none">🛒 Comprar ${x.marca} ${x.modelo} na Amazon</a> <small>${x.link_amz?'link de afiliado cadastrado':'busca do modelo com sua etiqueta de associado'} · link de afiliado: a AgroHidro pode receber comissão, sem custo extra para o cliente</small></p>
- <div class="grid"><div><label>Link de afiliado deste modelo — Mercado Livre (meli.la)</label><input id="linkModelo" value="${x.link_ml||''}" placeholder="https://meli.la/..."></div>
+ ${window.AGROHIDRO_ADMIN?`<div class="grid"><div><label>Link de afiliado deste modelo — Mercado Livre (meli.la)</label><input id="linkModelo" value="${x.link_ml||''}" placeholder="https://meli.la/..."></div>
  <div><label>Link de afiliado deste modelo — Loja do Mecânico</label><input id="linkModeloLDM" value="${x.link_ldm||''}" placeholder="https://www.lojadomecanico.com.br/..."></div>
  <div><label>Link de afiliado deste modelo — Amazon (amzn.to)</label><input id="linkModeloAMZ" value="${x.link_amz||''}" placeholder="https://amzn.to/..."></div></div>
- <button class="sec" onclick="salvarLinkModelo()">Salvar links deste modelo</button>`;
+ <button class="sec" onclick="salvarLinkModelo()">Salvar links deste modelo</button>`:''}`;
  materiais(x,q,h);$('detalheCard').classList.remove('oculto');desenhar(x,q,h);
  $('detalheCard').scrollIntoView({behavior:'smooth'});
 }
@@ -342,6 +358,7 @@ function desenhar(x,q,h){
 const AFILIADO_PADRAO={matt_word:'youtube',matt_tool:'56765080'}; // etiqueta Mercado Livre do Douglas (perfil studiomontanha)
 function afiliado(){try{return JSON.parse(localStorage.getItem('agrohidro_ml_afiliado')||'null')||AFILIADO_PADRAO}catch(e){return AFILIADO_PADRAO}}
 function salvarAfiliado(){
+ if(!window.AGROHIDRO_ADMIN)return;
  const v=$('linkAfiliado').value.trim(); if(!v){alert('Cole um link de afiliado gerado na sua conta.');return;}
  const mw=v.match(/matt_word=([^&#]+)/), mt=v.match(/matt_tool=([^&#]+)/);
  if(mw){localStorage.setItem('agrohidro_ml_afiliado',JSON.stringify({matt_word:decodeURIComponent(mw[1]),matt_tool:mt?decodeURIComponent(mt[1]):''}));}
@@ -399,6 +416,7 @@ function materiais(x,q,h){
 }
 
 function salvarLinkModelo(){
+ if(!window.AGROHIDRO_ADMIN)return;
  const v=$('linkModelo').value.trim();if(!ultimoModelo)return;
  if(v&&!/mercadolivre|meli\.la/.test(v)){alert('Cole um link do Mercado Livre.');return;}
  if(v)ultimoModelo.link_ml=v;else delete ultimoModelo.link_ml;
@@ -427,6 +445,7 @@ function dbinfo(){
 }
 function salvar(){localStorage.setItem('agrohidro_bombas_db',JSON.stringify(DB));marcasUI();dbinfo();}
 function adicionar(){
+ if(!window.AGROHIDRO_ADMIN)return;
  const x={marca:$('nmarca').value.trim(),familia:$('nfamilia').value.trim(),modelo:$('nmodelo').value.trim(),
  rotacao_rpm:parseFloat($('nrpm').value)||undefined,q_min_m3h:parseFloat($('nqmin').value),q_max_m3h:parseFloat($('nqmax').value),
  h_min_mca:parseFloat($('nhmin').value),h_max_mca:parseFloat($('nhmax').value),potencia_cv:parseFloat($('ncv').value)||undefined,fonte:'cadastro manual AgroHidro'};
@@ -434,13 +453,14 @@ function adicionar(){
  DB.push(x);salvar();alert('Modelo adicionado ao banco.');
 }
 function exportar(){
+ if(!window.AGROHIDRO_ADMIN)return;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}));
  a.download='banco-bombas-agrohidro.json';a.click();
 }
-function importar(inp){
+function importar(inp){if(!window.AGROHIDRO_ADMIN)return;
  const f=inp.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);
   if(!Array.isArray(d))throw 0;DB=d;salvar();alert('Banco importado: '+DB.length+' registros.');}).catch(()=>alert('Arquivo JSON inválido.'));
 }
-function restaurar(){if(confirm('Restaurar o banco original? Modelos adicionados serão apagados.')){DB=DB_ORIGINAL;localStorage.removeItem('agrohidro_bombas_db');marcasUI();dbinfo();}}
+function restaurar(){if(!window.AGROHIDRO_ADMIN)return;if(confirm('Restaurar o banco original? Modelos adicionados serão apagados.')){DB=DB_ORIGINAL;localStorage.removeItem('agrohidro_bombas_db');marcasUI();dbinfo();}}
 marcasUI();conv();
 </script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){r.update();});var recarregou=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(recarregou)return;recarregou=true;location.reload();});}</script></body></html>
