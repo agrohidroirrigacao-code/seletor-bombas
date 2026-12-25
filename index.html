@@ -105,6 +105,7 @@ window.addEventListener('load',function(){
 <button data-aba="banco" id="btnBanco" style="display:none">Banco de dados</button>
 <button data-aba="usuarios" id="btnUsuarios" style="display:none">👥 Usuários</button>
 </nav>
+<div style="text-align:center;margin:6px 0 14px"><button id="btnInstalar" onclick="instalarApp()" style="background:#07304a;color:#fff;border:2px solid #25b7f2;border-radius:12px;padding:14px 34px;font-size:19px;font-weight:700;cursor:pointer">📲 Instalar o aplicativo</button></div>
 <main>
 <section id="aba-ponto" class="card">
 <h2>Ponto de trabalho</h2>
@@ -448,6 +449,21 @@ function graficoSVG(pontos,qmax,ymax,rotuloY,px,py,cor,extra){
  s+='<text x="'+(W/2)+'" y="'+(H-4)+'" font-size="13" font-weight="bold" text-anchor="middle">Vazão [m³/h]</text>';
  s+='<text x="16" y="'+(H/2)+'" font-size="13" font-weight="bold" text-anchor="middle" transform="rotate(-90 16 '+(H/2)+')">'+rotuloY+'</text></svg>';
  return s;
+}
+let promptInstalar=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;
+ if(location.search.indexOf('instalar=1')>=0)setTimeout(instalarApp,800);});
+window.addEventListener('appinstalled',()=>{const b=$('btnInstalar');if(b)b.style.display='none';});
+function instalarApp(){
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
+ if(standalone){alert('O aplicativo já está instalado neste aparelho.');return;}
+ if(promptInstalar){promptInstalar.prompt();promptInstalar.userChoice.then(()=>{promptInstalar=null;});return;}
+ if(location.hostname.indexOf('github.io')<0){
+  window.open('https://agrohidroirrigacao-code.github.io/seletor-bombas/?instalar=1','_blank');return;}
+ const ua=navigator.userAgent;
+ if(/iphone|ipad|ipod/i.test(ua))alert('Para instalar no iPhone/iPad:\n1. Toque no botão Compartilhar do Safari\n2. Toque em "Adicionar à Tela de Início"\n3. Toque em "Adicionar"');
+ else if(/android/i.test(ua))alert('Para instalar no Android:\n1. Toque no menu ⋮ do Chrome\n2. Toque em "Instalar aplicativo" ou "Adicionar à tela inicial"');
+ else alert('Para instalar no computador:\n1. Clique no ícone de instalar na barra de endereço do Chrome/Edge\nou\n2. Menu ⋮ → "Instalar Seletor de Bombas AgroHidro"');
 }
 function imprimirFolha(){
  const x=ultimoModelo;if(!x){alert('Selecione um modelo primeiro.');return;}
