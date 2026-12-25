@@ -36,10 +36,9 @@ th{background:#e7eff4}tr.clicavel{cursor:pointer}tr.clicavel:hover{background:#f
 .marcas input{width:auto}
 small{color:var(--mut)}canvas{max-width:100%;background:#fbfdff;border:1px solid var(--borda);border-radius:10px}
 .oculto{display:none}@media print{
- body>*{display:none!important}
- body>main{display:block!important}
- main>*{display:none!important}
- main>#detalheCard{display:block!important;box-shadow:none;border:none;margin:0;padding:0}
+ body *{visibility:hidden}
+ #detalheCard,#detalheCard *{visibility:visible}
+ #detalheCard{position:absolute;top:0;left:0;width:100%;box-shadow:none;border:none;margin:0}
  #comprarBox,#materiaisBox,#detalheCard button,#detalheCard input,#detalheCard label{display:none!important}
 }
 </style></head><body>
