@@ -484,8 +484,8 @@ function imprimirFolha(){
  +'<div class="quadro"><img src="'+fotoFoto+'" style="width:280px;max-width:80%"><br><small>'+fotoLeg+' (imagem do tipo de bomba; o modelo exato pode variar)</small></div>'
  +'<div class="quadro"><img src="'+graf+'" style="width:100%;max-width:680px"></div>'
  +'<p><small>Fonte: '+(x.fonte||'cadastro AgroHidro')+'. Seleção preliminar gerada pelo Seletor de Bombas AgroHidro — confirme curva oficial, motor, tensão e NPSH com o fabricante antes de fechar o projeto. Capacitando projetistas de irrigação — do cálculo ao projeto, com foco em resultados.<br><b>https://cursodeirrigacao.blogspot.com/</b></small></p>'
- +'<script>window.onload=function(){window.print();}<\/script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){r.update();});var recarregou=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(recarregou)return;recarregou=true;location.reload();});}</script></body></html>');
- w.document.close();
+ +'<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){r.update();});var recarregou=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(recarregou)return;recarregou=true;location.reload();});}</script></body></html>');
+ w.document.close();w.focus();setTimeout(function(){w.print();},600);
 }
 function copiarFolha(){
  if(!ultimoModelo)return;const x=ultimoModelo,{q,h}=ultimoPonto;
