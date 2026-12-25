@@ -451,16 +451,39 @@ function graficoSVG(pontos,qmax,ymax,rotuloY,px,py,cor,extra){
 }
 function imprimirFolha(){
  const x=ultimoModelo;if(!x){alert('Selecione um modelo primeiro.');return;}
- const clone=$('detalhe').cloneNode(true);
- clone.querySelectorAll('input,label,button').forEach(e=>e.remove());
- const graf=$('grafico').toDataURL('image/png');
+ const{q,h}=ultimoPonto;
+ const r=x.curva?interpola(x.curva,q):null;
+ const ne=r?r.cv:null;
+ const rend=(r&&r.cv)?q*r.h/(270*r.cv)*100:null;
+ const foraCurva=r&&h>r.h+0.05;
+ const sobrecarga=ne!=null&&x.potencia_cv&&ne>x.potencia_cv;
+ const graf=$('grafico').toDataURL('image/png');const[fotoFoto,fotoLeg]=fotoBomba(x);
+ const data=new Date().toLocaleDateString('pt-BR');
+ const logo=document.querySelector('header img')?document.querySelector('header img').src:'';
  const w=window.open('','_blank');
  w.document.write('<html><head><title>Folha de dados '+x.marca+' '+x.modelo+'</title><style>'
- +'@page{size:A4 portrait;margin:12mm}body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;color:#0b2536;margin:0}'
- +'h1{color:#07304a;font-size:22px}h2{color:#0b86c4}img{max-width:100%}</style></head><body>'
- +'<h1>Seletor de Bombas AgroHidro</h1><h2>Folha de dados</h2>'+clone.innerHTML
- +'<p><img src="'+graf+'"></p>'
- +'<p><small>AgroHidro Engenharia &amp; Treinamentos — Capacitando projetistas de irrigação. Seleção preliminar: confirme a curva oficial do fabricante antes de fechar o projeto.</small></p>'
+ +'@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;color:#111;margin:0}'
+ +'table{border-collapse:collapse;width:100%}td,th{border:1.5px solid #111;padding:4px 8px;font-size:13px}'
+ +'.quadro{border:2px solid #111;margin-top:10px;padding:6px;text-align:center}'
+ +'.titulo{color:#b3261e;font-size:19px;font-weight:bold;text-align:center}'
+ +'.modelo{font-size:22px;font-weight:bold;text-align:center}'
+ +'small{color:#444}</style></head><body>'
+ +'<table><tr><td rowspan="2" style="width:130px;text-align:center">'+(logo?'<img src="'+logo+'" style="width:92px;border-radius:50%">':'')+'<br><b>AGROHIDRO</b></td>'
+ +'<td class="titulo">AgroHidro Engenharia &amp; Treinamentos</td><td style="width:150px;text-align:center">MODELO<br><span class="modelo">'+x.modelo+'</span></td></tr>'
+ +'<tr><td style="text-align:center;font-size:17px;font-weight:bold">'+(x.familia||'Bomba')+' — '+x.marca+'</td>'
+ +'<td style="text-align:center">RPM<br><b>'+(x.rotacao_rpm?fmt(x.rotacao_rpm,0):'—')+'</b></td></tr>'
+ +'<tr><td colspan="3"><table><tr>'
+ +'<td><b>Ponto de trabalho</b><br>Q = '+fmt(q,2)+' m³/h<br>Hm = '+fmt(h)+' mca</td>'
+ +'<td>Ne = '+(ne?fmt(ne,2)+' cv':'não informado (sem curva)')+'<br>Rendimento = '+(rend?fmt(rend)+' %':'não informado')+'</td>'
+ +'<td>Motor = '+(x.potencia_cv?fmt(x.potencia_cv,2)+' cv':'—')+'<br>Peso específico = 1,00 kg/dm³</td>'
+ +'<td>Sucção = '+(x['sucção']||'—')+'<br>Recalque = '+(x.recalque||'—')+'</td>'
+ +'<td>Água limpa a 20°C · viscosidade 1 cSt<br>NPSHreq = não informado no catálogo<br>Vedação = não informada<br>Data: '+data+'</td>'
+ +'</tr></table></td></tr></table>'
+ +(foraCurva?'<p style="border:2px solid #b3261e;color:#b3261e;font-weight:bold;padding:8px">⚠️ PONTO FORA DA CURVA: a '+fmt(q,2)+' m³/h esta bomba entrega '+fmt(r.h)+' mca, abaixo dos '+fmt(h)+' mca pedidos. Este modelo NÃO atende o ponto.</p>':'')
+ +(sobrecarga?'<p style="border:2px solid #b3261e;color:#b3261e;font-weight:bold;padding:8px">⚠️ SOBRECARGA: potência absorvida Ne = '+fmt(ne,2)+' cv acima do motor de '+fmt(x.potencia_cv,2)+' cv.</p>':'')
+ +'<div class="quadro"><img src="'+fotoFoto+'" style="width:280px;max-width:80%"><br><small>'+fotoLeg+' (imagem do tipo de bomba; o modelo exato pode variar)</small></div>'
+ +'<div class="quadro"><img src="'+graf+'" style="width:100%;max-width:680px"></div>'
+ +'<p><small>Fonte: '+(x.fonte||'cadastro AgroHidro')+'. Seleção preliminar gerada pelo Seletor de Bombas AgroHidro — confirme curva oficial, motor, tensão e NPSH com o fabricante antes de fechar o projeto. Capacitando projetistas de irrigação — do cálculo ao projeto, com foco em resultados.<br><b>https://cursodeirrigacao.blogspot.com/</b></small></p>'
  +'<script>window.onload=function(){window.print();}<\/script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){r.update();});var recarregou=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(recarregou)return;recarregou=true;location.reload();});}</script></body></html>');
  w.document.close();
 }
