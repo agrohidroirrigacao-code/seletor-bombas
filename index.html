@@ -451,48 +451,16 @@ function graficoSVG(pontos,qmax,ymax,rotuloY,px,py,cor,extra){
 }
 function imprimirFolha(){
  const x=ultimoModelo;if(!x){alert('Selecione um modelo primeiro.');return;}
- const{q,h}=ultimoPonto;
- const r=x.curva?interpola(x.curva,q):null;
- const ne=r?r.cv:null;const hCurva=r?r.h:null;const foraCurva=hCurva!=null&&h>hCurva+0.05;const sobrecarga=ne!=null&&x.potencia_cv&&ne>x.potencia_cv;
- const rend=(r&&r.cv)?q*r.h/(270*r.cv)*100:null;
- const qmax=Math.max(x.q_max_m3h||q,q)*1.2;
- const hmax=Math.max(x.h_max_mca||h,h)*1.25;
- let grafH,grafR='',grafP='';
- if(x.curva){
-  const pts=[...x.curva].sort((a,b)=>a[0]-b[0]);
-  grafH=graficoSVG(pts.map(p=>[p[0],p[1]]),qmax,hmax,'ALTURA MANOMÉTRICA TOTAL [m]',q,h,'#111',[[0,0],[q*0.5,h*0.25],[q,h],[q*1.3,h*1.69]]);
-  const ptsR=pts.filter(p=>p[2]>0).map(p=>[p[0],Math.min(100,p[0]*p[1]/(270*p[2])*100)]);
-  if(ptsR.length>1)grafR='<div class="quadro">'+graficoSVG(ptsR,qmax,80,'RENDIMENTO [%]',q,rend,'#111')+'</div>';
-  const ptsP=pts.filter(p=>p[2]>0).map(p=>[p[0],p[2]]);
-  const pmax=Math.max(...ptsP.map(p=>p[1]),ne||0)*1.2;
-  if(ptsP.length>1)grafP='<div class="quadro">'+graficoSVG(ptsP,qmax,pmax,'POTÊNCIA [cv]',q,ne,'#111')+'</div>';
- }else{
-  grafH=graficoSVG([[x.q_min_m3h||0,x.h_max_mca||h],[x.q_max_m3h||q,x.h_min_mca||0]],qmax,hmax,'ALTURA MANOMÉTRICA TOTAL [m]',q,h,'#c98a00',[[0,0],[q*0.5,h*0.25],[q,h],[q*1.3,h*1.69]]);
- }
- const data=new Date().toLocaleDateString('pt-BR');
- const logo=document.querySelector('header img')?document.querySelector('header img').src:'';
+ const clone=$('detalhe').cloneNode(true);
+ clone.querySelectorAll('input,label,button').forEach(e=>e.remove());
+ const graf=$('grafico').toDataURL('image/png');
  const w=window.open('','_blank');
  w.document.write('<html><head><title>Folha de dados '+x.marca+' '+x.modelo+'</title><style>'
- +'@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;color:#111;margin:0}'
- +'table{border-collapse:collapse;width:100%}td,th{border:1.5px solid #111;padding:4px 8px;font-size:13px}'
- +'.quadro{border:2px solid #111;margin-top:10px;padding:6px}'
- +'.titulo{color:#b3261e;font-size:19px;font-weight:bold;text-align:center}'
- +'.modelo{font-size:22px;font-weight:bold;text-align:center}'
- +'small{color:#444}</style></head><body>'
- +'<table><tr><td rowspan="2" style="width:130px;text-align:center">'+(logo?'<img src="'+logo+'" style="width:92px;border-radius:50%">':'')+'<br><b>AGROHIDRO</b></td>'
- +'<td class="titulo">AgroHidro Engenharia &amp; Treinamentos</td><td style="width:150px;text-align:center">MODELO<br><span class="modelo">'+x.modelo+'</span></td></tr>'
- +'<tr><td style="text-align:center;font-size:17px;font-weight:bold">'+(x.familia||'Bomba')+' — '+x.marca+'</td>'
- +'<td style="text-align:center">RPM<br><b>'+(x.rotacao_rpm?fmt(x.rotacao_rpm,0):'—')+'</b></td></tr>'
- +'<tr><td colspan="3"><table><tr>'
- +'<td><b>Ponto de trabalho</b><br>Q = '+fmt(q,2)+' m³/h<br>Hm = '+fmt(h)+' mca</td>'
- +'<td>Ne = '+(ne?fmt(ne,2)+' cv':'não informado (sem curva)')+'<br>Rendimento = '+(rend?fmt(rend)+' %':'não informado')+'</td>'
- +'<td>Motor = '+(x.potencia_cv?fmt(x.potencia_cv,2)+' cv':'—')+'<br>Peso específico = 1,00 kg/dm³</td>'
- +'<td>Sucção = '+(x['sucção']||'—')+'<br>Recalque = '+(x.recalque||'—')+'</td>'
- +'<td>Água limpa a 20°C · viscosidade 1 cSt<br>NPSHreq = não informado no catálogo<br>Vedação = não informada<br>Data: '+data+'</td>'
- +'</tr></table></td></tr></table>'
- +'<div class="quadro"><div style="text-align:right;font-weight:bold;font-size:13px">Curva característica — '+(x.curva?'curva do modelo':'faixa de catálogo (confirmar na curva oficial)')+'</div>'+grafH+'</div>'
- +(foraCurva?'<p style="border:2px solid #b3261e;color:#b3261e;font-weight:bold;padding:8px">⚠️ PONTO FORA DA CURVA: a '+fmt(q,2)+' m³/h esta bomba entrega '+fmt(hCurva)+' mca, abaixo dos '+fmt(h)+' mca pedidos. Este modelo NÃO atende o ponto.</p>':'')+(sobrecarga?'<p style="border:2px solid #b3261e;color:#b3261e;font-weight:bold;padding:8px">⚠️ SOBRECARGA: potência absorvida Ne = '+fmt(ne,2)+' cv acima do motor de '+fmt(x.potencia_cv,2)+' cv.</p>':'')+grafR+grafP
- +'<p><small>Fonte: '+(x.fonte||'cadastro AgroHidro')+'. Seleção preliminar gerada pelo Seletor de Bombas AgroHidro — confirme curva oficial, motor, tensão e NPSH com o fabricante antes de fechar o projeto. Capacitando projetistas de irrigação — do cálculo ao projeto, com foco em resultados.</small></p>'
+ +'@page{size:A4 portrait;margin:12mm}body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;color:#0b2536;margin:0}'
+ +'h1{color:#07304a;font-size:22px}h2{color:#0b86c4}img{max-width:100%}</style></head><body>'
+ +'<h1>Seletor de Bombas AgroHidro</h1><h2>Folha de dados</h2>'+clone.innerHTML
+ +'<p><img src="'+graf+'"></p>'
+ +'<p><small>AgroHidro Engenharia &amp; Treinamentos — Capacitando projetistas de irrigação. Seleção preliminar: confirme a curva oficial do fabricante antes de fechar o projeto.</small></p>'
  +'<script>window.onload=function(){window.print();}<\/script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){r.update();});var recarregou=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(recarregou)return;recarregou=true;location.reload();});}</script></body></html>');
  w.document.close();
 }
