@@ -234,8 +234,8 @@ window.carregarUsuarios=function(){if(!window.AGROHIDRO_ADMIN)return;var info=do
 window.mostrarBanco();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if((b.dataset.aba==='banco'||b.dataset.aba==='usuarios')&&!window.AGROHIDRO_ADMIN)return;
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('ativo'));b.classList.add('ativo');
- ['ponto','instalacao','poco','catalogo','banco'].forEach(a=>$('aba-'+a).classList.toggle('oculto',a!==b.dataset.aba));
- if(b.dataset.aba==='catalogo')catalogo(); if(b.dataset.aba==='banco'){dbinfo();afiliadoInfo();}
+ ['ponto','instalacao','poco','catalogo','banco','usuarios'].forEach(a=>$('aba-'+a).classList.toggle('oculto',a!==b.dataset.aba));
+ if(b.dataset.aba==='catalogo')catalogo(); if(b.dataset.aba==='banco'){dbinfo();afiliadoInfo();} if(b.dataset.aba==='usuarios')carregarUsuarios();
 });
 function marcasUI(){
  const ms=[...new Set(DB.map(x=>x.marca))].sort();
