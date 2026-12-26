@@ -270,7 +270,7 @@ function selecionar(q,h,tipoForcado){
  const op=$('operacao')?$('operacao').value:'unica';
  const n=op==='unica'?1:parseInt($('qtdBombas').value,10);
  const qB=op==='paralelo'?q/n:q, hB=op==='serie'?h/n:h;
- ultimoPonto={q:qB,h:hB};
+ ultimoPonto={q:qB,h:hB};window.ultimoConjunto={op:op,n:n,qTot:q,hTot:h};
  const qTot=q,hTot=h; q=qB; h=hB;
  const marcas=[...document.querySelectorAll('.marca:checked')].map(x=>x.value);
  const tipo=tipoForcado||$('tipo').value, rpm=$('rpm').value, eta=(num('eta')||60)/100;
@@ -364,7 +364,7 @@ function desenhar(x,q,h){
  const X=v=>50+v/qmax*(c.width-70),Y=v=>c.height-40-v/hmax*(c.height-70);
  ctx.strokeStyle='#5c7180';ctx.beginPath();ctx.moveTo(50,20);ctx.lineTo(50,c.height-40);ctx.lineTo(c.width-20,c.height-40);ctx.stroke();
  ctx.fillStyle='#16303f';ctx.font='12px sans-serif';
- ctx.fillText('Q (m³/h)',c.width-80,c.height-18);ctx.fillText('H (mca)',8,28);
+ ctx.fillText('Q (m\u00b3/h)',c.width-80,c.height-18);ctx.fillText('H (mca)',8,28);
  ctx.fillText(fmt(qmax,0),c.width-45,c.height-24);ctx.fillText(fmt(hmax,0),12,44);
  if(x.curva){ctx.strokeStyle='#1e7a46';ctx.lineWidth=2.5;ctx.beginPath();
   [...x.curva].sort((a,b)=>a[0]-b[0]).forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1])));ctx.stroke();ctx.lineWidth=1;}
@@ -372,7 +372,7 @@ function desenhar(x,q,h){
   ctx.strokeRect(X(x.q_min_m3h||0),Y(x.h_max_mca||h),X(x.q_max_m3h||q)-X(x.q_min_m3h||0),Y(x.h_min_mca||0)-Y(x.h_max_mca||h));ctx.setLineDash([]);
   ctx.fillStyle='#7a5200';ctx.fillText('faixa de catálogo',X(x.q_min_m3h||0)+6,Y(x.h_max_mca||h)+16);}
  ctx.fillStyle='#b3261e';ctx.beginPath();ctx.arc(X(q),Y(h),6,0,7);ctx.fill();
- ctx.fillText(`ponto ${fmt(q,1)} m³/h × ${fmt(h,0)} mca`,Math.min(X(q)+10,c.width-170),Y(h)-10);
+ const rot=`ponto ${fmt(q,1)} m\u00b3/h \u00d7 ${fmt(h,0)} mca`;ctx.fillText(rot,Math.max(56,Math.min(X(q)+10,c.width-ctx.measureText(rot).width-24)),Math.max(34,Y(h)-10));
 }
 const AFILIADO_PADRAO={matt_word:'youtube',matt_tool:'56765080'}; // etiqueta Mercado Livre do Douglas (perfil studiomontanha)
 function afiliado(){try{return JSON.parse(localStorage.getItem('agrohidro_ml_afiliado')||'null')||AFILIADO_PADRAO}catch(e){return AFILIADO_PADRAO}}
@@ -512,7 +512,7 @@ function imprimirFolha(){
  +'<tr><td style="text-align:center;font-size:17px;font-weight:bold">'+(x.familia||'Bomba')+' — '+x.marca+'</td>'
  +'<td style="text-align:center">RPM<br><b>'+(x.rotacao_rpm?fmt(x.rotacao_rpm,0):'—')+'</b></td></tr>'
  +'<tr><td colspan="3"><table><tr>'
- +'<td><b>Ponto de trabalho</b><br>Q = '+fmt(q,2)+' m³/h<br>Hm = '+fmt(h)+' mca</td>'
+ +'<td><b>Ponto de trabalho</b><br>Q = '+fmt(q,2)+' m³/h<br>Hm = '+fmt(h)+' mca'+(window.ultimoConjunto&&window.ultimoConjunto.op!=='unica'?'<br><b>Operação: '+window.ultimoConjunto.n+' bombas em '+(window.ultimoConjunto.op==='serie'?'série':'paralelo')+'</b><br>Conjunto: '+fmt(window.ultimoConjunto.qTot,2)+' m³/h × '+fmt(window.ultimoConjunto.hTot)+' mca<br>(ponto acima é de cada bomba)':'<br>Operação: 01 bomba')+'</td>'
  +'<td>Ne = '+(ne?fmt(ne,2)+' cv':'não informado (sem curva)')+'<br>Rendimento = '+(rend?fmt(rend)+' %':'não informado')+'</td>'
  +'<td>Motor = '+(x.potencia_cv?fmt(x.potencia_cv,2)+' cv':'—')+'<br>Peso específico = 1,00 kg/dm³</td>'
  +'<td>Sucção = '+(x['sucção']||'—')+'<br>Recalque = '+(x.recalque||'—')+'</td>'
@@ -544,7 +544,9 @@ function verificarReverso(i){
  if(x.curva){
   const r=interpola(x.curva,q);
   if(!r)html+=`<p class="alerta">❌ NÃO ATENDE: a vazão de ${fmt(q,2)} m³/h está fora da curva cadastrada (${fmt(x.q_min_m3h,2)}–${fmt(x.q_max_m3h,2)} m³/h).</p>`;
-  else if(r.h>=h)html+=`<p class="ok">✅ ATENDE: na curva, a ${fmt(q,2)} m³/h a bomba entrega <b>${fmt(r.h)} mca</b> — margem de <b>+${fmt(r.h-h)} m</b> sobre os ${fmt(h)} mca pedidos${r.cv?', consumindo '+fmt(r.cv,2)+' cv':''}.</p>`;
+  else if(r.h>=h){const margem=r.h-h,excesso=margem>Math.max(8,h*0.2);
+   html+=`<p class="ok">✅ ATENDE: na curva, a ${fmt(q,2)} m³/h a bomba entrega <b>${fmt(r.h)} mca</b> — margem de <b>+${fmt(margem)} m</b> sobre os ${fmt(h)} mca pedidos${r.cv?', consumindo '+fmt(r.cv,2)+' cv':''}.</p>`
+   +(excesso?`<p class="alerta">⚠️ PRESSÃO SOBRANDO: são ${fmt(margem)} mca (${fmt(margem/10,1)} kgf/cm²) acima do necessário. Em qualquer sistema — gotejamento, microaspersão, aspersão convencional ou pivô — pressão excessiva força tubulações, conexões, fitas e emissores/aspersores, desuniformiza a aplicação, aumenta o desgaste e desperdiça energia. Antes de usar assim, avalie registro de regulagem, válvula reguladora de pressão, recorte de rotor, inversor de frequência ou uma bomba menor — o ideal é trabalhar perto da altura manométrica pedida, com margem pequena.</p>`:'');}
   else html+=`<p class="alerta">❌ NÃO ATENDE: na curva, a ${fmt(q,2)} m³/h a bomba entrega só <b>${fmt(r.h)} mca</b>, faltam <b>${fmt(h-r.h)} m</b> para os ${fmt(h)} mca pedidos.</p>`;
  }else if(x.q_max_m3h!=null&&x.h_max_mca!=null){
   const dentro=q>=(x.q_min_m3h||0)&&q<=x.q_max_m3h&&h<=x.h_max_mca;
