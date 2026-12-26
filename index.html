@@ -499,7 +499,7 @@ function imprimirFolha(){
  const graf=$('grafico').toDataURL('image/png');const[fotoFoto,fotoLeg]=fotoBomba(x);
  const data=new Date().toLocaleDateString('pt-BR');
  const logo=document.querySelector('header img')?document.querySelector('header img').src:'';
- const w=window.open('','_blank');
+ const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);const w=fr.contentWindow;
  w.document.title='Folha de dados '+x.marca+' '+x.modelo;w.document.body.innerHTML='<style>'
  +'@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;color:#111;margin:0}'
  +'table{border-collapse:collapse;width:100%}td,th{border:1.5px solid #111;padding:4px 8px;font-size:13px}'
@@ -523,7 +523,7 @@ function imprimirFolha(){
  +'<div class="quadro"><img src="'+fotoFoto+'" style="width:280px;max-width:80%"><br><small>'+fotoLeg+' (imagem do tipo de bomba; o modelo exato pode variar)</small></div>'
  +'<div class="quadro"><img src="'+graf+'" style="width:100%;max-width:680px"></div>'
  +'<p><small>Fonte: '+(x.fonte||'cadastro AgroHidro')+'. Seleção preliminar gerada pelo Seletor de Bombas AgroHidro — confirme curva oficial, motor, tensão e NPSH com o fabricante antes de fechar o projeto. Capacitando projetistas de irrigação — do cálculo ao projeto, com foco em resultados.<br><b>https://cursodeirrigacao.blogspot.com/</b></small></p>'
- w.focus();setTimeout(function(){w.print();},600);
+ w.focus();setTimeout(function(){w.print();setTimeout(function(){fr.remove();},1000);},600);
 }
 function copiarFolha(){
  if(!ultimoModelo)return;const x=ultimoModelo,{q,h}=ultimoPonto;
